@@ -34,9 +34,11 @@ Reporting the state through `pane.report_agent` is ignored for Claude panes (#50
 plugin generates that override instead: herdr's cached upstream manifest
 (`~/.local/state/herdr/agent-detection/remote/claude.toml`) plus the extra rule.
 
-- **When it runs:** at herdr server startup, `sync.py --watch` syncs once. It then leaves a
-  detached watcher that re-syncs whenever the upstream manifest changes, so upstream rule
-  fixes keep arriving. The watcher exits when the herdr server stops.
+- **When it runs:** herdr runs the plugin's build step on install, and it syncs right away. At
+  every herdr server startup, `sync.py --watch` syncs again. It then leaves a detached watcher
+  that re-syncs through the plugin's `sync` action whenever the upstream manifest changes, so
+  upstream rule fixes keep arriving. Going through the action means the watcher always runs the
+  installed version, even after a plugin update. The watcher exits when the herdr server stops.
 - **What it won't touch:** the generated file starts with a marker line. The plugin never
   overwrites or deletes a `claude.toml` it didn't write.
 - **Safety checks:** the merged manifest must parse as TOML before it is written. If upstream
@@ -45,9 +47,13 @@ plugin generates that override instead: herdr's cached upstream manifest
 ## Install
 
 ```sh
-herdr plugin link ~/dev/herdr-claude-bg
-herdr plugin action invoke sync --plugin claude-bg   # startup hooks only run when the server starts
+herdr plugin install trozen/herdr-claude-bg
 ```
+
+The install's build step turns the rule on straight away, with no herdr restart needed.
+
+If you already have a hand-written `~/.config/herdr/agent-detection/claude.toml`, move it
+away first. The plugin won't overwrite a file it didn't generate.
 
 Check it on a pane that is holding background work:
 
@@ -55,11 +61,37 @@ Check it on a pane that is holding background work:
 herdr agent explain <pane>   # rule: background_work_footer_working
 ```
 
+### From a local checkout
+
+To work on the plugin, link a clone instead. The GitHub install and the linked checkout both
+use the plugin id `claude-bg`, so remove one before adding the other.
+
+```sh
+git clone https://github.com/trozen/herdr-claude-bg ~/dev/herdr-claude-bg
+herdr plugin link ~/dev/herdr-claude-bg
+herdr plugin action invoke sync --plugin claude-bg
+```
+
+## Update
+
+```sh
+herdr plugin update claude-bg
+```
+
+The update should rerun the build step and apply a changed rule. If `herdr agent explain`
+still shows the old rule, run the sync yourself:
+
+```sh
+herdr plugin action invoke sync --plugin claude-bg
+```
+
+For a linked checkout, `git pull` and then run the sync.
+
 ## Uninstall
 
 ```sh
 herdr plugin action invoke remove --plugin claude-bg
-herdr plugin unlink claude-bg
+herdr plugin uninstall claude-bg                     # or: herdr plugin unlink claude-bg
 ```
 
 ## Files

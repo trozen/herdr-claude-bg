@@ -5,6 +5,11 @@ min_herdr_version = "0.9.5"
 description = "Show Claude Code as working, not idle, while it holds background shells, monitors or agents"
 platforms = ["linux", "macos"]
 
+# Runs on `herdr plugin install` (not on link), so the rule is active without
+# waiting for a server restart. It never fails: a failed build aborts the install.
+[[build]]
+command = ["python3", "sync.py", "--build"]
+
 # herdr waits for startup commands to finish, so sync.py syncs once and leaves
 # a detached watcher behind to pick up later upstream manifest updates
 [[startup]]
