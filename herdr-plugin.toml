@@ -1,0 +1,25 @@
+id = "claude-bg"
+name = "Claude background work"
+version = "0.1.0"
+min_herdr_version = "0.9.5"
+description = "Show Claude Code as working, not idle, while it holds background shells, monitors or agents"
+platforms = ["linux", "macos"]
+
+# herdr waits for startup commands to finish, so sync.py syncs once and leaves
+# a detached watcher behind to pick up later upstream manifest updates
+[[startup]]
+command = ["python3", "sync.py", "--watch"]
+
+[[actions]]
+id = "sync"
+title = "Claude background work: sync now"
+description = "Rebuild the Claude detection override from the latest upstream manifest"
+contexts = ["global"]
+command = ["python3", "sync.py"]
+
+[[actions]]
+id = "remove"
+title = "Claude background work: remove override"
+description = "Delete the generated Claude detection override and go back to upstream rules"
+contexts = ["global"]
+command = ["python3", "sync.py", "--remove"]
